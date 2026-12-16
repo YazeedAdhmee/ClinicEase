@@ -13,4 +13,13 @@ function validateBooking(req, res, next) {
   next();
 }
 
-module.exports = { validateBooking };
+// PATCH /api/appointments/:id/reschedule  { startTime }
+function validateReschedule(req, res, next) {
+  const { startTime } = req.body || {};
+  if (typeof startTime !== 'string' || startTime === '') {
+    return res.status(400).json({ error: 'startTime is required' });
+  }
+  next();
+}
+
+module.exports = { validateBooking, validateReschedule };

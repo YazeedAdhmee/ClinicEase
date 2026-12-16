@@ -151,7 +151,45 @@ async function cancelAppointment(user, appointmentId, now = new Date()) {
   return toAppointmentResponse(updated);
 }
 
+// PATCH /appointments/:id/reschedule  (patient, own appointment)
+// BR-06: the appointment stays BOOKED and only gets a new time.
+async function rescheduleAppointment(user, appointmentId, startTime, now = new Date()) {
+  const appointment = await findAppointmentForUser(user, appointmentId);
+
+  if (appointment.status !== 'BOOKED') {
+    throw new HttpError(400, 'Only booked appointments can be rescheduled');
+  }
+  // BR-05: at least 2 hours before the CURRENT start time.
+  if (!canPatientChange(appointment.startTime, now)) {
+    throw new HttpError(400, 'Appointments can only be rescheduled at least 2 hours before they start');
+  }
+
+  const newStart = parseStartTime(startTime);
+  if (newStart.getTime() === appointment.startTime.getTime()) {
+    throw new HttpError(400, 'The new time is the same as the current time');
+  }
+  await checkSlotRules(appointment.doctorId, newStart, now);
+
+  // Same transaction idea as booking (NFR-05).
+  return appointmentRepository.transaction(async (tx) => {
+    if (await appointmentRepository.findBookedForDoctorAt(appointment.doctorId, newStart, tx)) {
+      throw new HttpError(409, 'This time slot is already booked');
+    }
+    if (await appointmentRepository.findBookedForPatientAt(appointment.patientId, newStart, tx)) {
+      throw new HttpError(409, 'You already have an appointment at this time');
+    }
+    const updated = await appointmentRepository.updateTime(
+      appointmentId,
+      newStart,
+      addMinutes(newStart, SLOT_MINUTES),
+      tx,
+    );
+    return toAppointmentResponse(updated);
+  });
+}
+
 module.exports = {
+  rescheduleAppointment,
   bookAppointment,
   listPatientAppointments,
   cancelAppointment,
