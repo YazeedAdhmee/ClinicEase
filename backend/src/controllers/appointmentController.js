@@ -17,4 +17,9 @@ async function listMine(req, res) {
   res.json({ appointments });
 }
 
-module.exports = { book, listMine };
+async function cancel(req, res) {
+  const appointment = await appointmentService.cancelAppointment(req.user, Number(req.params.id));
+  res.json({ appointment });
+}
+
+module.exports = { book, listMine, cancel };

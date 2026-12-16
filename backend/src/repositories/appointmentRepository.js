@@ -28,6 +28,14 @@ const appointmentRepository = {
     });
   },
 
+  findById(id, db = prisma) {
+    return db.appointment.findUnique({ where: { id }, include: appointmentInclude });
+  },
+
+  updateStatus(id, status) {
+    return prisma.appointment.update({ where: { id }, data: { status }, include: appointmentInclude });
+  },
+
   findBookedForDoctorAt(doctorId, startTime, db = prisma) {
     return db.appointment.findFirst({ where: { doctorId, startTime, status: 'BOOKED' } });
   },
