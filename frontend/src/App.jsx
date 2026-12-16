@@ -1,8 +1,10 @@
 // Page layout and the list of routes (URL -> page).
 import { Route, Routes } from 'react-router'
 import NavBar from './components/NavBar'
+import ProtectedRoute from './components/ProtectedRoute'
 import DoctorsPage from './pages/DoctorsPage'
 import BookAppointmentPage from './pages/BookAppointmentPage'
+import MyAppointmentsPage from './pages/MyAppointmentsPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -15,6 +17,10 @@ function App() {
         <Routes>
           <Route path="/" element={<DoctorsPage />} />
           <Route path="/doctors/:id/book" element={<BookAppointmentPage />} />
+          <Route
+            path="/my-appointments"
+            element={<ProtectedRoute roles={['PATIENT']}><MyAppointmentsPage /></ProtectedRoute>}
+          />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="*" element={<NotFoundPage />} />

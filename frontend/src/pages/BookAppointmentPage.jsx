@@ -111,7 +111,8 @@ function BookAppointmentPage() {
 
       {booked && (
         <p className="success">
-          Booked: {booked.service.name} on {formatDateTime(booked.startTime)}.
+          Booked: {booked.service.name} on {formatDateTime(booked.startTime)}.{' '}
+          <Link to="/my-appointments">See my appointments</Link>
         </p>
       )}
       {bookError && <p className="error">{bookError}</p>}
