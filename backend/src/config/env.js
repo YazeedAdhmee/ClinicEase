@@ -11,4 +11,7 @@ if (fs.existsSync(envFile)) {
 
 module.exports = {
   port: process.env.PORT || 5000,
+  // Secret key used to sign and verify JWT tokens. Must stay private.
+  jwtSecret: process.env.JWT_SECRET,
+  jwtExpiresIn: '24h',
 };

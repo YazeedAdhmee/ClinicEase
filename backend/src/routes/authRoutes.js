@@ -1,10 +1,13 @@
 // URL -> middleware -> controller, for /api/auth/...
 const express = require('express');
 const authController = require('../controllers/authController');
-const { validateRegister } = require('../middleware/authValidation');
+const { validateRegister, validateLogin } = require('../middleware/authValidation');
+const { authenticate } = require('../middleware/auth');
 
 const router = express.Router();
 
 router.post('/register', validateRegister, authController.register);
+router.post('/login', validateLogin, authController.login);
+router.get('/me', authenticate, authController.me);
 
 module.exports = router;
