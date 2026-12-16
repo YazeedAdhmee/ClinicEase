@@ -1,13 +1,43 @@
 // REPOSITORY PATTERN: the only place that queries the "appointments" table.
 // (See userRepository.js for why we use repositories.)
+//
+// Functions that take a "db" parameter can run inside a transaction:
+// the service passes the transaction client "tx" as db. Without it they
+// use the normal shared client.
 const prisma = require('../config/db');
 
+// Related data returned with every appointment (never password hashes).
+const appointmentInclude = {
+  patient: { select: { id: true, fullName: true, email: true, phone: true } },
+  doctor: { include: { user: { select: { fullName: true } } } },
+  service: { select: { id: true, name: true } },
+};
+
 const appointmentRepository = {
+  // Runs work(tx) as ONE database transaction (NFR-05). SERIALIZABLE means
+  // PostgreSQL makes concurrent transactions behave as if they ran one
+  // after another; if two bookings clash, one of them fails (we answer 409).
+  transaction(work) {
+    return prisma.$transaction(work, { isolationLevel: 'Serializable' });
+  },
+
   // BOOKED appointments of one doctor with a start time in [from, to).
   findBookedForDoctorBetween(doctorId, from, to) {
     return prisma.appointment.findMany({
       where: { doctorId, status: 'BOOKED', startTime: { gte: from, lt: to } },
     });
+  },
+
+  findBookedForDoctorAt(doctorId, startTime, db = prisma) {
+    return db.appointment.findFirst({ where: { doctorId, startTime, status: 'BOOKED' } });
+  },
+
+  findBookedForPatientAt(patientId, startTime, db = prisma) {
+    return db.appointment.findFirst({ where: { patientId, startTime, status: 'BOOKED' } });
+  },
+
+  create(data, db = prisma) {
+    return db.appointment.create({ data, include: appointmentInclude });
   },
 };
 
