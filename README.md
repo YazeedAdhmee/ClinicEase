@@ -60,4 +60,20 @@ npm run dev
 | Doctor | doctor1@clinicease.test (also doctor2, doctor3) | Doctor123! |
 | Patient | patient@clinicease.test | Patient123! |
 
+## Tests
+
+Run in `backend/`:
+
+```
+npm run test:unit          # unit tests: business rules with mocked repositories (no database)
+npm run test:integration   # integration tests: real HTTP requests against the test database
+npm test                   # both
+```
+
+Integration tests need `TEST_DATABASE_URL` in `backend/.env` (a separate, empty database;
+**all its rows are deleted by the tests**). With Docker Compose the database
+`clinicease_test` is created automatically the first time the `db` container starts
+(if you created the volume earlier, run `docker compose down -v` once to recreate it).
+The tests apply the migrations to it themselves.
+
 Lint (in `backend/` or `frontend/`): `npm run lint`
