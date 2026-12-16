@@ -6,4 +6,14 @@ async function register(req, res) {
   res.status(201).json({ user });
 }
 
-module.exports = { register };
+async function login(req, res) {
+  const result = await authService.login(req.body);
+  res.json(result); // { token, user }
+}
+
+async function me(req, res) {
+  const user = await authService.getCurrentUser(req.user.id);
+  res.json({ user });
+}
+
+module.exports = { register, login, me };

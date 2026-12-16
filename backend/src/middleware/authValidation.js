@@ -25,4 +25,12 @@ function validateRegister(req, res, next) {
   next();
 }
 
-module.exports = { validateRegister, isNonEmptyString, EMAIL_PATTERN, MIN_PASSWORD_LENGTH };
+function validateLogin(req, res, next) {
+  const { email, password } = req.body || {};
+  if (!isNonEmptyString(email) || !isNonEmptyString(password)) {
+    return res.status(400).json({ error: 'email and password are required' });
+  }
+  next();
+}
+
+module.exports = { validateRegister, validateLogin, isNonEmptyString, EMAIL_PATTERN, MIN_PASSWORD_LENGTH };
