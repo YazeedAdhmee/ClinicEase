@@ -12,6 +12,8 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # Creates the test database (clinicease_test) on first start.
+      - ./docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql
     # The backend waits until the database accepts connections.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
