@@ -36,6 +36,16 @@ const appointmentRepository = {
     return db.appointment.findFirst({ where: { patientId, startTime, status: 'BOOKED' } });
   },
 
+  // A patient's appointments: upcoming (start >= now, soonest first)
+  // or past (start < now, most recent first).
+  findForPatient(patientId, { upcoming, now }) {
+    return prisma.appointment.findMany({
+      where: { patientId, startTime: upcoming ? { gte: now } : { lt: now } },
+      include: appointmentInclude,
+      orderBy: { startTime: upcoming ? 'asc' : 'desc' },
+    });
+  },
+
   create(data, db = prisma) {
     return db.appointment.create({ data, include: appointmentInclude });
   },

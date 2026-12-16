@@ -10,4 +10,11 @@ async function book(req, res) {
   res.status(201).json({ appointment });
 }
 
-module.exports = { book };
+// The patient id comes from the token, never from the URL,
+// so a patient can only see their own appointments (TC-07).
+async function listMine(req, res) {
+  const appointments = await appointmentService.listPatientAppointments(req.user.id, req.query.scope);
+  res.json({ appointments });
+}
+
+module.exports = { book, listMine };
