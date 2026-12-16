@@ -9,6 +9,7 @@ const appointmentRoutes = require('./routes/appointmentRoutes');
 const doctorScheduleRoutes = require('./routes/doctorScheduleRoutes');
 const adminDoctorRoutes = require('./routes/adminDoctorRoutes');
 const adminServiceRoutes = require('./routes/adminServiceRoutes');
+const adminAppointmentRoutes = require('./routes/adminAppointmentRoutes');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -28,6 +29,7 @@ app.use('/api/appointments', appointmentRoutes);
 app.use('/api/doctor', doctorScheduleRoutes);
 app.use('/api/admin/doctors', adminDoctorRoutes);
 app.use('/api/admin/services', adminServiceRoutes);
+app.use('/api/admin/appointments', adminAppointmentRoutes);
 
 // Any route not matched above returns 404 in our standard error format.
 app.use((req, res) => {
