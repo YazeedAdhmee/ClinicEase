@@ -3,7 +3,11 @@
 const express = require('express');
 const appointmentController = require('../controllers/appointmentController');
 const { authenticate, authorize } = require('../middleware/auth');
-const { validateBooking, validateReschedule } = require('../middleware/appointmentValidation');
+const {
+  validateBooking,
+  validateReschedule,
+  validateStatus,
+} = require('../middleware/appointmentValidation');
 const { validateIdParam } = require('../middleware/catalogValidation');
 
 const router = express.Router();
@@ -24,6 +28,14 @@ router.patch(
   validateIdParam,
   validateReschedule,
   appointmentController.reschedule,
+);
+router.patch(
+  '/:id/status',
+  authenticate,
+  authorize('DOCTOR'),
+  validateIdParam,
+  validateStatus,
+  appointmentController.updateStatus,
 );
 
 module.exports = router;

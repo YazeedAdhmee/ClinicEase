@@ -31,4 +31,13 @@ async function reschedule(req, res) {
   res.json({ appointment });
 }
 
-module.exports = { book, listMine, cancel, reschedule };
+async function updateStatus(req, res) {
+  const appointment = await appointmentService.updateStatusByDoctor(
+    req.user.id,
+    Number(req.params.id),
+    req.body.status,
+  );
+  res.json({ appointment });
+}
+
+module.exports = { book, listMine, cancel, reschedule, updateStatus };
