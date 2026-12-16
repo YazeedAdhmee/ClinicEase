@@ -99,4 +99,16 @@ async function bookAppointment(patientId, { doctorId, serviceId, startTime }, no
   });
 }
 
-module.exports = { bookAppointment, checkSlotRules, parseStartTime, toAppointmentResponse };
+// GET /appointments/me?scope=upcoming|past (a patient sees only their own).
+async function listPatientAppointments(patientId, scope = 'upcoming', now = new Date()) {
+  if (scope !== 'upcoming' && scope !== 'past') {
+    throw new HttpError(400, 'scope must be "upcoming" or "past"');
+  }
+  const appointments = await appointmentRepository.findForPatient(patientId, {
+    upcoming: scope === 'upcoming',
+    now,
+  });
+  return appointments.map(toAppointmentResponse);
+}
+
+module.exports = { bookAppointment, listPatientAppointments, checkSlotRules, parseStartTime, toAppointmentResponse };
