@@ -1,5 +1,6 @@
 // Home page: browse doctors and filter them by service and specialty.
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { apiRequest } from '../api/client'
 
 function DoctorsPage() {
@@ -70,6 +71,7 @@ function DoctorsPage() {
             <p className="muted">
               Services: {doctor.services.map((service) => service.name).join(', ') || 'none'}
             </p>
+            <Link to={`/doctors/${doctor.id}/book`}>See free times and book</Link>
           </article>
         ))}
       </div>
