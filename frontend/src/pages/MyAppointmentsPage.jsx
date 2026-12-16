@@ -1,4 +1,4 @@
-// Patient page: their upcoming and past appointments.
+// Patient page: their upcoming and past appointments, with cancel.
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api/client'
 import { formatDateTime } from '../utils/dates'
@@ -8,6 +8,9 @@ function MyAppointmentsPage() {
   const [appointments, setAppointments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  // Increase this number to load the list again after a change.
+  const [reloadCount, setReloadCount] = useState(0)
 
   useEffect(() => {
     setLoading(true)
@@ -16,7 +19,23 @@ function MyAppointmentsPage() {
       .then((data) => setAppointments(data.appointments))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
-  }, [scope])
+  }, [scope, reloadCount])
+
+  async function handleCancel(appointment) {
+    if (!window.confirm('Cancel this appointment?')) {
+      return
+    }
+    setMessage('')
+    setError('')
+    try {
+      await apiRequest(`/appointments/${appointment.id}/cancel`, { method: 'PATCH' })
+      setMessage('Appointment cancelled.')
+      setReloadCount(reloadCount + 1)
+    } catch (err) {
+      // e.g. less than 2 hours before the start (BR-05)
+      setError(err.message)
+    }
+  }
 
   return (
     <section>
@@ -39,6 +58,7 @@ function MyAppointmentsPage() {
         </button>
       </div>
 
+      {message && <p className="success">{message}</p>}
       {error && <p className="error">{error}</p>}
       {loading && <p className="muted">Loading appointments...</p>}
       {!loading && !error && appointments.length === 0 && (
@@ -53,6 +73,7 @@ function MyAppointmentsPage() {
               <th>Doctor</th>
               <th>Service</th>
               <th>Status</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -62,11 +83,25 @@ function MyAppointmentsPage() {
                 <td>{appointment.doctor.fullName}</td>
                 <td>{appointment.service.name}</td>
                 <td><span className={`badge badge-${appointment.status}`}>{appointment.status}</span></td>
+                <td>
+                  {scope === 'upcoming' && appointment.status === 'BOOKED' && (
+                    <div className="actions">
+                      <button
+                        type="button"
+                        className="button-secondary button-small"
+                        onClick={() => handleCancel(appointment)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
+      <p className="muted">You can cancel up to 2 hours before an appointment starts.</p>
     </section>
   )
 }

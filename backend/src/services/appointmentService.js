@@ -6,6 +6,8 @@ const HttpError = require('../utils/httpError');
 const { isWithinBookingWindow } = require('./slotService');
 const { SLOT_MINUTES, timeToMinutes, addMinutes } = require('../utils/time');
 
+const PATIENT_CHANGE_LIMIT_HOURS = 2; // BR-05
+
 // Shape of an appointment in API responses.
 function toAppointmentResponse(appointment) {
   return {
@@ -111,4 +113,51 @@ async function listPatientAppointments(patientId, scope = 'upcoming', now = new 
   return appointments.map(toAppointmentResponse);
 }
 
-module.exports = { bookAppointment, listPatientAppointments, checkSlotRules, parseStartTime, toAppointmentResponse };
+// BR-05: a patient may cancel or reschedule only if the appointment starts
+// at least 2 hours from now.
+function canPatientChange(startTime, now) {
+  const limitMs = PATIENT_CHANGE_LIMIT_HOURS * 60 * 60 * 1000;
+  return startTime.getTime() - now.getTime() >= limitMs;
+}
+
+// Loads an appointment and checks that a patient owns it.
+async function findAppointmentForUser(user, appointmentId) {
+  const appointment = await appointmentRepository.findById(appointmentId);
+  if (!appointment) {
+    throw new HttpError(404, 'Appointment not found');
+  }
+  if (user.role === 'PATIENT' && appointment.patientId !== user.id) {
+    throw new HttpError(403, 'You can only change your own appointments');
+  }
+  return appointment;
+}
+
+// PATCH /appointments/:id/cancel  (patient: own + BR-05; admin: any time before start)
+async function cancelAppointment(user, appointmentId, now = new Date()) {
+  const appointment = await findAppointmentForUser(user, appointmentId);
+
+  // BR-06: only BOOKED -> CANCELLED is allowed.
+  if (appointment.status !== 'BOOKED') {
+    throw new HttpError(400, 'Only booked appointments can be cancelled');
+  }
+  if (user.role === 'PATIENT' && !canPatientChange(appointment.startTime, now)) {
+    throw new HttpError(400, 'Appointments can only be cancelled at least 2 hours before they start');
+  }
+  if (user.role === 'ADMIN' && appointment.startTime <= now) {
+    throw new HttpError(400, 'This appointment has already started');
+  }
+
+  const updated = await appointmentRepository.updateStatus(appointmentId, 'CANCELLED');
+  return toAppointmentResponse(updated);
+}
+
+module.exports = {
+  bookAppointment,
+  listPatientAppointments,
+  cancelAppointment,
+  canPatientChange,
+  findAppointmentForUser,
+  checkSlotRules,
+  parseStartTime,
+  toAppointmentResponse,
+};
