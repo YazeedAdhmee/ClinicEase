@@ -64,6 +64,11 @@ npm run dev
 | Doctor | doctor1@clinicease.test (also doctor2, doctor3) | Doctor123! |
 | Patient | patient@clinicease.test | Patient123! |
 
+## API documentation
+
+Swagger UI: http://localhost:5000/api/docs (source: `backend/src/docs/openapi.yaml`).
+Click **Authorize** and paste a token from `POST /auth/login` to try protected endpoints.
+
 ## Tests
 
 Run in `backend/`:

@@ -1,8 +1,12 @@
 // Builds the Express application (middleware + routes) without starting it.
 // Keeping this separate from server.js lets tests import the app
 // and send requests to it without opening a real network port.
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
+const swaggerUi = require('swagger-ui-express');
+const YAML = require('yaml');
 const env = require('./config/env');
 const authRoutes = require('./routes/authRoutes');
 const serviceRoutes = require('./routes/serviceRoutes');
@@ -41,6 +45,10 @@ app.use('/api/admin/doctors', adminDoctorRoutes);
 app.use('/api/admin/services', adminServiceRoutes);
 app.use('/api/admin/appointments', adminAppointmentRoutes);
 app.use('/api/admin/reports', adminReportRoutes);
+
+// API documentation (Swagger UI) built from src/docs/openapi.yaml.
+const openApiDocument = YAML.parse(fs.readFileSync(path.join(__dirname, 'docs', 'openapi.yaml'), 'utf8'));
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
 
 // Any route not matched above returns 404 in our standard error format.
 app.use((req, res) => {

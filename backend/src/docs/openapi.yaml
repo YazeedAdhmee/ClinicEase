@@ -1,0 +1,756 @@
+openapi: 3.0.3
+info:
+  title: ClinicEase API
+  version: 1.0.0
+  description: |
+    REST API of the ClinicEase clinic appointment booking system.
+
+    - All requests and responses are JSON. Errors always look like `{ "error": "message" }`.
+    - Protected endpoints need the header `Authorization: Bearer <token>` (get the token from `POST /auth/login`).
+      In this page, click **Authorize** and paste the token.
+    - All times are UTC. Every appointment slot is 30 minutes.
+    - Status codes: 400 invalid input or broken business rule, 401 missing/invalid token,
+      403 wrong role or not the owner, 404 not found, 409 conflict.
+servers:
+  - url: /api
+
+tags:
+  - name: Auth
+  - name: Public
+  - name: Patient
+  - name: Doctor
+  - name: Admin
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string, example: This time slot is already booked }
+    User:
+      type: object
+      properties:
+        id: { type: integer, example: 5 }
+        fullName: { type: string, example: Test Patient }
+        email: { type: string, example: patient@clinicease.test }
+        phone: { type: string, nullable: true, example: '0791111111' }
+        role: { type: string, enum: [PATIENT, DOCTOR, ADMIN] }
+    Service:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        name: { type: string, example: General Checkup }
+        description: { type: string, nullable: true }
+        isActive: { type: boolean }
+    Doctor:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        fullName: { type: string, example: Dr. Sara Haddad }
+        specialty: { type: string, example: General Medicine }
+        bio: { type: string, nullable: true }
+        services:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              name: { type: string }
+    AdminDoctor:
+      allOf:
+        - $ref: '#/components/schemas/Doctor'
+        - type: object
+          properties:
+            email: { type: string }
+            phone: { type: string, nullable: true }
+            isActive: { type: boolean }
+    Appointment:
+      type: object
+      properties:
+        id: { type: integer, example: 12 }
+        startTime: { type: string, format: date-time, example: '2026-12-20T09:30:00.000Z' }
+        endTime: { type: string, format: date-time, example: '2026-12-20T10:00:00.000Z' }
+        status: { type: string, enum: [BOOKED, CANCELLED, COMPLETED, NO_SHOW] }
+        doctor:
+          type: object
+          properties:
+            id: { type: integer }
+            fullName: { type: string }
+            specialty: { type: string }
+        service:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        patient:
+          type: object
+          properties:
+            id: { type: integer }
+            fullName: { type: string }
+            email: { type: string }
+            phone: { type: string, nullable: true }
+    AppointmentResponse:
+      type: object
+      properties:
+        appointment: { $ref: '#/components/schemas/Appointment' }
+    AppointmentList:
+      type: object
+      properties:
+        appointments:
+          type: array
+          items: { $ref: '#/components/schemas/Appointment' }
+    WorkingHour:
+      type: object
+      required: [dayOfWeek, startTime, endTime]
+      properties:
+        dayOfWeek: { type: integer, minimum: 0, maximum: 6, description: 0 = Sunday ... 6 = Saturday }
+        startTime: { type: string, example: '09:00', description: 'HH:MM on :00 or :30' }
+        endTime: { type: string, example: '13:00' }
+    DoctorInput:
+      type: object
+      required: [fullName, email, password, specialty]
+      properties:
+        fullName: { type: string, example: Dr. New Doctor }
+        email: { type: string, example: new.doctor@clinicease.test }
+        password: { type: string, minLength: 8, example: Doctor123! }
+        phone: { type: string }
+        specialty: { type: string, example: Cardiology }
+        bio: { type: string }
+        serviceIds: { type: array, items: { type: integer }, example: [1] }
+    DoctorUpdate:
+      type: object
+      required: [fullName, specialty]
+      properties:
+        fullName: { type: string }
+        phone: { type: string }
+        specialty: { type: string }
+        bio: { type: string }
+        isActive: { type: boolean, description: false = deactivate (BR-10) }
+        serviceIds: { type: array, items: { type: integer }, description: Replaces the doctor's services when given }
+    ServiceInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, example: X-Ray }
+        description: { type: string }
+        isActive: { type: boolean, description: Only used by PUT }
+    ReportRow:
+      type: object
+      properties:
+        doctorId: { type: integer }
+        doctorName: { type: string }
+        specialty: { type: string }
+        total: { type: integer }
+        booked: { type: integer }
+        completed: { type: integer }
+        noShow: { type: integer }
+        cancelled: { type: integer }
+        attendanceRate: { type: integer, nullable: true, description: 'completed / (completed + noShow) in %' }
+
+  responses:
+    BadRequest:
+      description: Invalid input or a business rule was broken
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Missing, invalid or expired token
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Wrong role, or not the owner of the resource
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Conflict (already exists, already booked, or cannot delete)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+paths:
+  /health:
+    get:
+      tags: [Public]
+      summary: Check that the API is running
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a patient account (BR-09)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email, password]
+              properties:
+                fullName: { type: string, example: Ali Saleh }
+                email: { type: string, example: ali@example.com }
+                phone: { type: string, example: '0790000000' }
+                password: { type: string, minLength: 8, example: secret123 }
+      responses:
+        '201':
+          description: Account created (role PATIENT)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in and get a JWT valid for 24 hours
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, example: patient@clinicease.test }
+                password: { type: string, example: Patient123! }
+      responses:
+        '200':
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: The logged-in user
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /services:
+    get:
+      tags: [Public]
+      summary: List active services
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  services:
+                    type: array
+                    items: { $ref: '#/components/schemas/Service' }
+
+  /doctors:
+    get:
+      tags: [Public]
+      summary: List active doctors, optionally filtered
+      parameters:
+        - name: serviceId
+          in: query
+          schema: { type: integer }
+          description: Only doctors offering this service
+        - name: specialty
+          in: query
+          schema: { type: string }
+          description: Part of the specialty, case-insensitive (e.g. "dent")
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  doctors:
+                    type: array
+                    items: { $ref: '#/components/schemas/Doctor' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /doctors/{id}/slots:
+    get:
+      tags: [Public]
+      summary: Free 30-minute slots of a doctor on a date
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date, example: '2026-12-20' }
+      responses:
+        '200':
+          description: Free start times (UTC). Empty when the doctor does not work that day.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  date: { type: string, example: '2026-12-20' }
+                  slots:
+                    type: array
+                    items: { type: string }
+                    example: ['09:00', '09:30', '10:00']
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /appointments:
+    post:
+      tags: [Patient]
+      summary: Book an appointment (no double booking, runs in a transaction)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [doctorId, serviceId, startTime]
+              properties:
+                doctorId: { type: integer, example: 1 }
+                serviceId: { type: integer, example: 1 }
+                startTime: { type: string, format: date-time, example: '2026-12-20T09:30:00.000Z' }
+      responses:
+        '201':
+          description: Booked (status BOOKED, 30 minutes)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppointmentResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /appointments/me:
+    get:
+      tags: [Patient]
+      summary: The logged-in patient's appointments
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: scope
+          in: query
+          schema: { type: string, enum: [upcoming, past], default: upcoming }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppointmentList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /appointments/{id}/cancel:
+    patch:
+      tags: [Patient, Admin]
+      summary: Cancel (patient - own, at least 2 hours before; admin - any time before start)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppointmentResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /appointments/{id}/reschedule:
+    patch:
+      tags: [Patient]
+      summary: Move an own appointment to a new free time (at least 2 hours before the current start)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [startTime]
+              properties:
+                startTime: { type: string, format: date-time, example: '2026-12-21T11:00:00.000Z' }
+      responses:
+        '200':
+          description: Rescheduled (still BOOKED)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppointmentResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /appointments/{id}/status:
+    patch:
+      tags: [Doctor]
+      summary: Mark COMPLETED or NO_SHOW (assigned doctor, after the start time)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [COMPLETED, NO_SHOW] }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppointmentResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /doctor/schedule:
+    get:
+      tags: [Doctor]
+      summary: The logged-in doctor's appointments between two dates (both included)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+          description: Default today
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+          description: Default same as from
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppointmentList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/doctors:
+    get:
+      tags: [Admin]
+      summary: List all doctors (active and inactive)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  doctors:
+                    type: array
+                    items: { $ref: '#/components/schemas/AdminDoctor' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin]
+      summary: Create a doctor account (BR-09)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DoctorInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  doctor: { $ref: '#/components/schemas/AdminDoctor' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/doctors/{id}:
+    put:
+      tags: [Admin]
+      summary: Update or deactivate a doctor
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DoctorUpdate' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  doctor: { $ref: '#/components/schemas/AdminDoctor' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Admin]
+      summary: Delete a doctor (409 if they have appointments - deactivate instead, BR-10)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/doctors/{id}/working-hours:
+    get:
+      tags: [Admin]
+      summary: Weekly working hours of a doctor
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  workingHours:
+                    type: array
+                    items: { $ref: '#/components/schemas/WorkingHour' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Admin]
+      summary: Replace the whole week of working hours (missing days = not working)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workingHours]
+              properties:
+                workingHours:
+                  type: array
+                  items: { $ref: '#/components/schemas/WorkingHour' }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  workingHours:
+                    type: array
+                    items: { $ref: '#/components/schemas/WorkingHour' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/services:
+    get:
+      tags: [Admin]
+      summary: List all services (active and inactive)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  services:
+                    type: array
+                    items: { $ref: '#/components/schemas/Service' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin]
+      summary: Create a service
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServiceInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  service: { $ref: '#/components/schemas/Service' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/services/{id}:
+    put:
+      tags: [Admin]
+      summary: Update or deactivate a service
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServiceInput' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  service: { $ref: '#/components/schemas/Service' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Admin]
+      summary: Delete a service (409 if it has appointments - deactivate instead, BR-10)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/appointments:
+    get:
+      tags: [Admin]
+      summary: All appointments, with optional filters
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: date
+          in: query
+          schema: { type: string, format: date }
+        - name: doctorId
+          in: query
+          schema: { type: integer }
+        - name: status
+          in: query
+          schema: { type: string, enum: [BOOKED, CANCELLED, COMPLETED, NO_SHOW] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppointmentList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/reports/attendance:
+    get:
+      tags: [Admin]
+      summary: Attendance report per doctor (both dates included)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: { type: string }
+                  to: { type: string }
+                  doctors:
+                    type: array
+                    items: { $ref: '#/components/schemas/ReportRow' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
