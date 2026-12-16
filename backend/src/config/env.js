@@ -14,4 +14,7 @@ module.exports = {
   // Secret key used to sign and verify JWT tokens. Must stay private.
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: '24h',
+  // Address of the deployed frontend, e.g. https://clinicease.onrender.com.
+  // Needed only when the frontend runs on another domain (Render).
+  corsOrigin: process.env.CORS_ORIGIN,
 };

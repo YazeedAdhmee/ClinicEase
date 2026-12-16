@@ -2,6 +2,8 @@
 // Keeping this separate from server.js lets tests import the app
 // and send requests to it without opening a real network port.
 const express = require('express');
+const cors = require('cors');
+const env = require('./config/env');
 const authRoutes = require('./routes/authRoutes');
 const serviceRoutes = require('./routes/serviceRoutes');
 const doctorRoutes = require('./routes/doctorRoutes');
@@ -14,6 +16,13 @@ const adminReportRoutes = require('./routes/adminReportRoutes');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
+
+// CORS: lets the browser call this API from the frontend's domain.
+// Only that one origin is allowed. Locally (no CORS_ORIGIN) it is not
+// needed, because Vite and nginx forward /api from the same origin.
+if (env.corsOrigin) {
+  app.use(cors({ origin: env.corsOrigin }));
+}
 
 // Parse JSON request bodies into req.body.
 app.use(express.json());
