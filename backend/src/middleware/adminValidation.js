@@ -55,4 +55,20 @@ function validateService(req, res, next) {
   next();
 }
 
-module.exports = { validateDoctorCreate, validateDoctorUpdate, validateService, isValidIdList };
+// PUT /api/admin/doctors/:id/working-hours  { workingHours: [ { dayOfWeek, startTime, endTime } ] }
+// The values inside the list are checked by workingHoursService.
+function validateWorkingHours(req, res, next) {
+  const { workingHours } = req.body || {};
+  if (!Array.isArray(workingHours) || !workingHours.every((row) => row && typeof row === 'object')) {
+    return res.status(400).json({ error: 'workingHours must be a list of { dayOfWeek, startTime, endTime }' });
+  }
+  next();
+}
+
+module.exports = {
+  validateDoctorCreate,
+  validateDoctorUpdate,
+  validateService,
+  validateWorkingHours,
+  isValidIdList,
+};
