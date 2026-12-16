@@ -22,4 +22,13 @@ function validateReschedule(req, res, next) {
   next();
 }
 
-module.exports = { validateBooking, validateReschedule };
+// PATCH /api/appointments/:id/status  { status }
+function validateStatus(req, res, next) {
+  const { status } = req.body || {};
+  if (typeof status !== 'string' || status === '') {
+    return res.status(400).json({ error: 'status is required' });
+  }
+  next();
+}
+
+module.exports = { validateBooking, validateReschedule, validateStatus };

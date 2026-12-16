@@ -7,6 +7,8 @@ const { isWithinBookingWindow } = require('./slotService');
 const { SLOT_MINUTES, timeToMinutes, addMinutes } = require('../utils/time');
 
 const PATIENT_CHANGE_LIMIT_HOURS = 2; // BR-05
+// BR-06: the statuses a doctor may set (from BOOKED).
+const DOCTOR_STATUSES = ['COMPLETED', 'NO_SHOW'];
 
 // Shape of an appointment in API responses.
 function toAppointmentResponse(appointment) {
@@ -188,7 +190,34 @@ async function rescheduleAppointment(user, appointmentId, startTime, now = new D
   });
 }
 
+// PATCH /appointments/:id/status  (doctor)
+// BR-07: only the assigned doctor, and only after the start time.
+async function updateStatusByDoctor(userId, appointmentId, status, now = new Date()) {
+  if (!DOCTOR_STATUSES.includes(status)) {
+    throw new HttpError(400, 'status must be COMPLETED or NO_SHOW');
+  }
+
+  const appointment = await appointmentRepository.findById(appointmentId);
+  if (!appointment) {
+    throw new HttpError(404, 'Appointment not found');
+  }
+  const doctor = await doctorRepository.findByUserId(userId);
+  if (!doctor || appointment.doctorId !== doctor.id) {
+    throw new HttpError(403, 'Only the assigned doctor can update this appointment');
+  }
+  if (appointment.status !== 'BOOKED') {
+    throw new HttpError(400, 'Only booked appointments can be marked');
+  }
+  if (appointment.startTime > now) {
+    throw new HttpError(400, 'An appointment can only be marked after it has started');
+  }
+
+  const updated = await appointmentRepository.updateStatus(appointmentId, status);
+  return toAppointmentResponse(updated);
+}
+
 module.exports = {
+  updateStatusByDoctor,
   rescheduleAppointment,
   bookAppointment,
   listPatientAppointments,
