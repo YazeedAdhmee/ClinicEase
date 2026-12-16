@@ -20,6 +20,12 @@ cp .env.example .env          # then edit the values
 docker compose up --build
 ```
 
+The backend applies database migrations when it starts. Load the demo data once:
+
+```
+docker compose exec backend npm run db:seed
+```
+
 API: http://localhost:5000/api/health → `{"status":"ok"}`
 
 ## Run without Docker
@@ -33,6 +39,8 @@ Backend (http://localhost:5000):
 cd backend
 cp .env.example .env          # then edit the values
 npm install
+npm run db:migrate            # create the tables
+npm run db:seed               # demo data (deletes existing rows)
 npm run dev
 ```
 
@@ -43,5 +51,13 @@ cd frontend
 npm install
 npm run dev
 ```
+
+## Demo accounts (from the seed)
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | admin@clinicease.test | Admin123! |
+| Doctor | doctor1@clinicease.test (also doctor2, doctor3) | Doctor123! |
+| Patient | patient@clinicease.test | Patient123! |
 
 Lint (in `backend/` or `frontend/`): `npm run lint`
