@@ -81,3 +81,9 @@ Integration tests need `TEST_DATABASE_URL` in `backend/.env` (a separate, empty 
 The tests apply the migrations to it themselves.
 
 Lint (in `backend/` or `frontend/`): `npm run lint`
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request to `main`:
+backend lint + unit tests + integration tests (with a PostgreSQL service), frontend lint + build.
+After a push to `main` passes, it triggers the Render deploy hook stored in the GitHub secret `RENDER_DEPLOY_HOOK`.
