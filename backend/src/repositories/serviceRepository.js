@@ -7,6 +7,10 @@ const serviceRepository = {
     return prisma.service.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } });
   },
 
+  findByIds(ids) {
+    return prisma.service.findMany({ where: { id: { in: ids } } });
+  },
+
   findById(id) {
     return prisma.service.findUnique({ where: { id } });
   },
