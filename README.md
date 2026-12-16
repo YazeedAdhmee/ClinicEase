@@ -87,3 +87,8 @@ Lint (in `backend/` or `frontend/`): `npm run lint`
 `.github/workflows/ci.yml` runs on every push and pull request to `main`:
 backend lint + unit tests + integration tests (with a PostgreSQL service), frontend lint + build.
 After a push to `main` passes, it triggers the Render deploy hook stored in the GitHub secret `RENDER_DEPLOY_HOOK`.
+
+## Deployment
+
+The live version runs on Render (PostgreSQL + Docker web service + static site, all HTTPS).
+Step-by-step instructions: [DEPLOY.md](DEPLOY.md).
