@@ -1,13 +1,14 @@
-# Local development: PostgreSQL database + backend API.
-# 1) cp .env.example .env   2) docker compose up --build
-# Values like ${POSTGRES_USER} are read from the root .env file.
+# Local run of the whole app: PostgreSQL + backend API + frontend.
+# 1) cp .env.example .env  (and set the values)   2) docker compose up --build
+# Values like ${POSTGRES_USER} are read from the root .env file, so no
+# secret is written in this file.
 services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
     ports:
       - "5432:5432"
     volumes:
@@ -27,12 +28,19 @@ services:
       PORT: 5000
       # Inside Docker the database host is the service name "db".
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
     ports:
       - "5000:5000"
     depends_on:
       db:
         condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
 
 # Named volume: database data survives "docker compose down".
 volumes:

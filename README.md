@@ -8,10 +8,10 @@ Online clinic appointment booking system (Software Engineering Lab — Track B).
 backend/    Node.js + Express REST API
 frontend/   React (Vite) single-page app
 docs/       SRS and diagrams
-docker-compose.yml   PostgreSQL + backend for local development
+docker-compose.yml   PostgreSQL + backend + frontend for local use
 ```
 
-## Run with Docker (database + backend)
+## Run with Docker (database + backend + frontend)
 
 Requires Docker Desktop.
 
@@ -26,7 +26,11 @@ The backend applies database migrations when it starts. Load the demo data once:
 docker compose exec backend npm run db:seed
 ```
 
-API: http://localhost:5000/api/health → `{"status":"ok"}`
+- App: http://localhost:8080
+- API: http://localhost:5000/api/health → `{"status":"ok"}`
+
+The images are multi-stage production builds (`backend/Dockerfile`, `frontend/Dockerfile`).
+Secrets (`POSTGRES_PASSWORD`, `JWT_SECRET`) are only in your local `.env`, which is git-ignored.
 
 ## Run without Docker
 
