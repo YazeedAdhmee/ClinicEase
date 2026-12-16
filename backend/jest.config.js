@@ -2,4 +2,5 @@
 module.exports = {
   testEnvironment: 'node',
   testMatch: ['<rootDir>/tests/unit/**/*.test.js'],
+  setupFiles: ['<rootDir>/tests/unit/setupEnv.js'],
 };
