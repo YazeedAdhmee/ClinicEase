@@ -2,6 +2,8 @@
 // Keeping this separate from server.js lets tests import the app
 // and send requests to it without opening a real network port.
 const express = require('express');
+const authRoutes = require('./routes/authRoutes');
+const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
@@ -13,9 +15,14 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
+app.use('/api/auth', authRoutes);
+
 // Any route not matched above returns 404 in our standard error format.
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
+
+// Must be the last middleware: it handles errors from everything above.
+app.use(errorHandler);
 
 module.exports = app;
