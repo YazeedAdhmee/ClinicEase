@@ -65,7 +65,17 @@ function validateWorkingHours(req, res, next) {
   next();
 }
 
+// GET /api/admin/appointments?doctorId=...  (date and status are checked in the service)
+function validateAppointmentFilters(req, res, next) {
+  const { doctorId } = req.query;
+  if (doctorId !== undefined && doctorId !== '' && toPositiveInt(doctorId) === null) {
+    return res.status(400).json({ error: 'doctorId must be a positive number' });
+  }
+  next();
+}
+
 module.exports = {
+  validateAppointmentFilters,
   validateDoctorCreate,
   validateDoctorUpdate,
   validateService,

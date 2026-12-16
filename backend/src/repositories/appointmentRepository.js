@@ -86,6 +86,21 @@ const appointmentRepository = {
     return prisma.appointment.count({ where: { serviceId } });
   },
 
+  // Admin list. Every filter is optional: from/to (dates), doctorId, status.
+  findAll({ from, to, doctorId, status }) {
+    const where = {};
+    if (from && to) {
+      where.startTime = { gte: from, lt: to };
+    }
+    if (doctorId) {
+      where.doctorId = doctorId;
+    }
+    if (status) {
+      where.status = status;
+    }
+    return prisma.appointment.findMany({ where, include: appointmentInclude, orderBy: { startTime: 'asc' } });
+  },
+
   create(data, db = prisma) {
     return db.appointment.create({ data, include: appointmentInclude });
   },
