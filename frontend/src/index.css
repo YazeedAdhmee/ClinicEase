@@ -284,3 +284,25 @@ th {
   flex-wrap: wrap;
   gap: 0.4rem;
 }
+
+/* Checkboxes inside forms. */
+.checkbox-group {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.form label.checkbox,
+label.checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text);
+}
+
+.form.card {
+  margin-bottom: 1.5rem;
+}
