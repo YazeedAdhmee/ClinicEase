@@ -11,5 +11,10 @@ module.exports = [
       sourceType: 'commonjs',
       globals: { ...globals.node, ...globals.jest },
     },
+    rules: {
+      // Express error handlers need 4 parameters even if "next" is unused;
+      // a name starting with "_" marks a parameter as intentionally unused.
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
   },
 ];
