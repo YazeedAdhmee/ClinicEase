@@ -67,6 +67,16 @@ const appointmentRepository = {
     });
   },
 
+  // How many BOOKED appointments of a doctor start after "now" (BR-10).
+  countUpcomingBookedForDoctor(doctorId, now) {
+    return prisma.appointment.count({ where: { doctorId, status: 'BOOKED', startTime: { gt: now } } });
+  },
+
+  // How many appointments (any status, any time) a doctor has.
+  countForDoctor(doctorId) {
+    return prisma.appointment.count({ where: { doctorId } });
+  },
+
   create(data, db = prisma) {
     return db.appointment.create({ data, include: appointmentInclude });
   },

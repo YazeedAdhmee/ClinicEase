@@ -1,0 +1,43 @@
+// Request validation for the /admin routes (shape of the input only).
+const { isNonEmptyString, EMAIL_PATTERN, MIN_PASSWORD_LENGTH } = require('./authValidation');
+const { toPositiveInt } = require('./catalogValidation');
+
+// serviceIds is optional; when given it must be an array of positive numbers.
+function isValidIdList(value) {
+  return value === undefined || (Array.isArray(value) && value.every((id) => toPositiveInt(id) !== null));
+}
+
+// POST /api/admin/doctors
+function validateDoctorCreate(req, res, next) {
+  const { fullName, email, password, specialty, serviceIds } = req.body || {};
+  if (![fullName, email, password, specialty].every(isNonEmptyString)) {
+    return res.status(400).json({ error: 'fullName, email, password and specialty are required' });
+  }
+  if (!EMAIL_PATTERN.test(email)) {
+    return res.status(400).json({ error: 'Email is not valid' });
+  }
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` });
+  }
+  if (!isValidIdList(serviceIds)) {
+    return res.status(400).json({ error: 'serviceIds must be a list of service ids' });
+  }
+  next();
+}
+
+// PUT /api/admin/doctors/:id
+function validateDoctorUpdate(req, res, next) {
+  const { fullName, specialty, isActive, serviceIds } = req.body || {};
+  if (!isNonEmptyString(fullName) || !isNonEmptyString(specialty)) {
+    return res.status(400).json({ error: 'fullName and specialty are required' });
+  }
+  if (isActive !== undefined && typeof isActive !== 'boolean') {
+    return res.status(400).json({ error: 'isActive must be true or false' });
+  }
+  if (!isValidIdList(serviceIds)) {
+    return res.status(400).json({ error: 'serviceIds must be a list of service ids' });
+  }
+  next();
+}
+
+module.exports = { validateDoctorCreate, validateDoctorUpdate, isValidIdList };

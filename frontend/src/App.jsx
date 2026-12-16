@@ -6,6 +6,7 @@ import DoctorsPage from './pages/DoctorsPage'
 import BookAppointmentPage from './pages/BookAppointmentPage'
 import MyAppointmentsPage from './pages/MyAppointmentsPage'
 import DoctorSchedulePage from './pages/DoctorSchedulePage'
+import AdminDoctorsPage from './pages/AdminDoctorsPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -25,6 +26,10 @@ function App() {
           <Route
             path="/schedule"
             element={<ProtectedRoute roles={['DOCTOR']}><DoctorSchedulePage /></ProtectedRoute>}
+          />
+          <Route
+            path="/admin/doctors"
+            element={<ProtectedRoute roles={['ADMIN']}><AdminDoctorsPage /></ProtectedRoute>}
           />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
