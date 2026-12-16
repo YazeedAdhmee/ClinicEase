@@ -1,11 +1,24 @@
-// Root component of the React app.
-// For now it only shows the app name; pages and routing come in CLIN-6.
+// Page layout and the list of routes (URL -> page).
+import { Route, Routes } from 'react-router'
+import NavBar from './components/NavBar'
+import HomePage from './pages/HomePage'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+import NotFoundPage from './pages/NotFoundPage'
+
 function App() {
   return (
-    <main>
-      <h1>ClinicEase</h1>
-      <p>Online clinic appointment booking.</p>
-    </main>
+    <>
+      <NavBar />
+      <main className="container">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </main>
+    </>
   )
 }
 
