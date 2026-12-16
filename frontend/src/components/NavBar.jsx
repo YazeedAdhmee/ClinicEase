@@ -17,6 +17,7 @@ function NavBar() {
       <nav className="nav-links">
         <NavLink to="/" end>Doctors</NavLink>
         {user?.role === 'PATIENT' && <NavLink to="/my-appointments">My appointments</NavLink>}
+        {user?.role === 'DOCTOR' && <NavLink to="/schedule">My schedule</NavLink>}
       </nav>
       <div className="nav-user">
         {user ? (

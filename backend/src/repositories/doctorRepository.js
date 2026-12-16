@@ -26,6 +26,11 @@ const doctorRepository = {
     return prisma.doctor.findUnique({ where: { id }, include: doctorInclude });
   },
 
+  // The doctor profile of a logged-in DOCTOR user.
+  findByUserId(userId) {
+    return prisma.doctor.findUnique({ where: { userId }, include: doctorInclude });
+  },
+
   // Working hours of a doctor for one weekday (0 = Sunday), or null.
   findWorkingHour(doctorId, dayOfWeek) {
     return prisma.workingHour.findUnique({

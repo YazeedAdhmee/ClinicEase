@@ -58,6 +58,15 @@ const appointmentRepository = {
     });
   },
 
+  // All appointments (any status) of one doctor with a start time in [from, to).
+  findForDoctorBetween(doctorId, from, to) {
+    return prisma.appointment.findMany({
+      where: { doctorId, startTime: { gte: from, lt: to } },
+      include: appointmentInclude,
+      orderBy: { startTime: 'asc' },
+    });
+  },
+
   create(data, db = prisma) {
     return db.appointment.create({ data, include: appointmentInclude });
   },
