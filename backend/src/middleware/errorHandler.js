@@ -14,6 +14,11 @@ function errorHandler(err, req, res, _next) {
   if (err.code === 'P2002') {
     return res.status(409).json({ error: 'A record with this value already exists' });
   }
+  // Prisma: two transactions clashed (e.g. two bookings of the same slot
+  // at the same moment). The transaction was rolled back.
+  if (err.code === 'P2034') {
+    return res.status(409).json({ error: 'This time was just taken, please choose another slot' });
+  }
   console.error(err);
   return res.status(500).json({ error: 'Internal server error' });
 }

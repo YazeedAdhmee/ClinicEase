@@ -1,9 +1,10 @@
 // Shows the free 30-minute slots of a doctor on a date and lets the user pick one.
 // Used by the booking page and the reschedule form.
+// Changing reloadKey loads the slots again (e.g. after a booking).
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api/client'
 
-function SlotPicker({ doctorId, date, selectedTime, onSelect }) {
+function SlotPicker({ doctorId, date, selectedTime, onSelect, reloadKey }) {
   const [slots, setSlots] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -18,7 +19,7 @@ function SlotPicker({ doctorId, date, selectedTime, onSelect }) {
       .then((data) => setSlots(data.slots))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
-  }, [doctorId, date])
+  }, [doctorId, date, reloadKey])
 
   if (!date) {
     return <p className="muted">Choose a date to see the free times.</p>
