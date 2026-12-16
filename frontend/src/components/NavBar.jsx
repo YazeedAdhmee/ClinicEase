@@ -20,6 +20,7 @@ function NavBar() {
         {user?.role === 'DOCTOR' && <NavLink to="/schedule">My schedule</NavLink>}
         {user?.role === 'ADMIN' && <NavLink to="/admin/doctors">Manage doctors</NavLink>}
         {user?.role === 'ADMIN' && <NavLink to="/admin/services">Services</NavLink>}
+        {user?.role === 'ADMIN' && <NavLink to="/admin/working-hours">Working hours</NavLink>}
       </nav>
       <div className="nav-user">
         {user ? (

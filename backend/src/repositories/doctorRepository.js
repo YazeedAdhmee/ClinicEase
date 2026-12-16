@@ -91,6 +91,21 @@ const doctorRepository = {
       where: { doctorId_dayOfWeek: { doctorId, dayOfWeek } },
     });
   },
+
+  // All working hours of a doctor, Sunday first.
+  findWorkingHours(doctorId) {
+    return prisma.workingHour.findMany({ where: { doctorId }, orderBy: { dayOfWeek: 'asc' } });
+  },
+
+  // Replaces ALL working hours of a doctor in one transaction:
+  // delete the old rows, insert the new ones.
+  async replaceWorkingHours(doctorId, rows) {
+    await prisma.$transaction([
+      prisma.workingHour.deleteMany({ where: { doctorId } }),
+      prisma.workingHour.createMany({ data: rows.map((row) => ({ ...row, doctorId })) }),
+    ]);
+    return doctorRepository.findWorkingHours(doctorId);
+  },
 };
 
 module.exports = doctorRepository;
