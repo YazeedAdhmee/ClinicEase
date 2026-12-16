@@ -40,4 +40,19 @@ function validateDoctorUpdate(req, res, next) {
   next();
 }
 
-module.exports = { validateDoctorCreate, validateDoctorUpdate, isValidIdList };
+// POST and PUT /api/admin/services
+function validateService(req, res, next) {
+  const { name, description, isActive } = req.body || {};
+  if (!isNonEmptyString(name)) {
+    return res.status(400).json({ error: 'name is required' });
+  }
+  if (description !== undefined && description !== null && typeof description !== 'string') {
+    return res.status(400).json({ error: 'description must be text' });
+  }
+  if (isActive !== undefined && typeof isActive !== 'boolean') {
+    return res.status(400).json({ error: 'isActive must be true or false' });
+  }
+  next();
+}
+
+module.exports = { validateDoctorCreate, validateDoctorUpdate, validateService, isValidIdList };

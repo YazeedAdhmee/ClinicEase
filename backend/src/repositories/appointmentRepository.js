@@ -77,6 +77,15 @@ const appointmentRepository = {
     return prisma.appointment.count({ where: { doctorId } });
   },
 
+  // Same two counts for a service (BR-10).
+  countUpcomingBookedForService(serviceId, now) {
+    return prisma.appointment.count({ where: { serviceId, status: 'BOOKED', startTime: { gt: now } } });
+  },
+
+  countForService(serviceId) {
+    return prisma.appointment.count({ where: { serviceId } });
+  },
+
   create(data, db = prisma) {
     return db.appointment.create({ data, include: appointmentInclude });
   },
