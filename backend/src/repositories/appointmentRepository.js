@@ -36,6 +36,10 @@ const appointmentRepository = {
     return prisma.appointment.update({ where: { id }, data: { status }, include: appointmentInclude });
   },
 
+  updateTime(id, startTime, endTime, db = prisma) {
+    return db.appointment.update({ where: { id }, data: { startTime, endTime }, include: appointmentInclude });
+  },
+
   findBookedForDoctorAt(doctorId, startTime, db = prisma) {
     return db.appointment.findFirst({ where: { doctorId, startTime, status: 'BOOKED' } });
   },

@@ -22,4 +22,13 @@ async function cancel(req, res) {
   res.json({ appointment });
 }
 
-module.exports = { book, listMine, cancel };
+async function reschedule(req, res) {
+  const appointment = await appointmentService.rescheduleAppointment(
+    req.user,
+    Number(req.params.id),
+    req.body.startTime,
+  );
+  res.json({ appointment });
+}
+
+module.exports = { book, listMine, cancel, reschedule };

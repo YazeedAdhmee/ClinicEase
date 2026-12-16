@@ -1,6 +1,7 @@
-// Patient page: their upcoming and past appointments, with cancel.
+// Patient page: their upcoming and past appointments, with cancel and reschedule.
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api/client'
+import RescheduleForm from '../components/RescheduleForm'
 import { formatDateTime } from '../utils/dates'
 
 function MyAppointmentsPage() {
@@ -11,6 +12,8 @@ function MyAppointmentsPage() {
   const [message, setMessage] = useState('')
   // Increase this number to load the list again after a change.
   const [reloadCount, setReloadCount] = useState(0)
+  // The appointment whose reschedule form is open (or null).
+  const [rescheduling, setRescheduling] = useState(null)
 
   useEffect(() => {
     setLoading(true)
@@ -35,6 +38,12 @@ function MyAppointmentsPage() {
       // e.g. less than 2 hours before the start (BR-05)
       setError(err.message)
     }
+  }
+
+  function handleRescheduled() {
+    setRescheduling(null)
+    setMessage('Appointment moved to the new time.')
+    setReloadCount(reloadCount + 1)
   }
 
   return (
@@ -93,6 +102,13 @@ function MyAppointmentsPage() {
                       >
                         Cancel
                       </button>
+                      <button
+                        type="button"
+                        className="button-secondary button-small"
+                        onClick={() => setRescheduling(appointment)}
+                      >
+                        Reschedule
+                      </button>
                     </div>
                   )}
                 </td>
@@ -101,7 +117,15 @@ function MyAppointmentsPage() {
           </tbody>
         </table>
       )}
-      <p className="muted">You can cancel up to 2 hours before an appointment starts.</p>
+      {rescheduling && (
+        <RescheduleForm
+          key={rescheduling.id}
+          appointment={rescheduling}
+          onDone={handleRescheduled}
+          onClose={() => setRescheduling(null)}
+        />
+      )}
+      <p className="muted">You can cancel or reschedule up to 2 hours before an appointment starts.</p>
     </section>
   )
 }
